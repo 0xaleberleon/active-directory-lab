@@ -1,0 +1,13 @@
+# Material sensible del laboratorio: nunca se sube
+asrep.txt
+tgs.txt
+claves.txt
+users.txt
+*.evtx
+*.iso
+*.hash
+*.ntds
+secretsdump*
+# Credenciales y volcados
+*.kirbi
+*.ccache
