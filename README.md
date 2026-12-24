@@ -92,6 +92,47 @@ Antes de atacar, en DC01 se activa la auditoría avanzada para que cada técnica
 
 ---
 
+## Metodología de pentesting
+
+Más allá de las técnicas sueltas, el laboratorio sigue las fases habituales de una prueba de intrusión. Cada fase se conecta abajo con los cinco escenarios del apartado siguiente.
+
+### 1 · Alcance y reglas de enfrentamiento
+
+Antes de tocar nada se define qué está permitido. En un encargo real es un documento firmado: sistemas en alcance, ventana horaria, técnicas prohibidas (p. ej. denegación de servicio) y contactos de emergencia. Aquí el "alcance" es la red aislada `labad` (`10.10.10.0/24`), sin salida al exterior, y la regla de oro: nada de lo generado (claves, hashes, volcados) se reutiliza ni se publica. Las dos instantáneas (`limpio` y `con-fallos`) permiten repetir sin consecuencias.
+
+### 2 · Reconocimiento
+
+Recoger información sin interactuar apenas con el objetivo. En un dominio interno (escenario de *brecha asumida*) significa identificar el controlador de dominio, el nombre del dominio (`lab.test`), rangos de red y, si se puede, una lista de usuarios. El objetivo es dibujar el terreno antes de atacar.
+
+### 3 · Escaneo y enumeración
+
+Interrogar activamente a los servicios para listar usuarios, grupos, SPN, cuentas sin preautenticación y permisos (ACL). **BloodHound** es la herramienta clave: convierte esa enumeración en un grafo que revela rutas de escalada que a simple vista no se ven. Esta fase es la que alimenta a casi todos los ataques:
+- La **lista de usuarios** habilita el *password spraying*.
+- Las cuentas **sin preautenticación** habilitan el *AS-REP roasting*.
+- Las cuentas de servicio **con SPN** habilitan el *Kerberoasting*.
+- Las **ACL mal puestas** que BloodHound marca habilitan el abuso de permisos.
+
+### 4 · Explotación
+
+Convertir la información en acceso. En este laboratorio son los ataques que obtienen credenciales sin un punto de apoyo previo: **password spraying** (una clave débil compartida), **AS-REP roasting** y **Kerberoasting** (pedir material cifrado y crackearlo offline). El resultado de esta fase es una o varias credenciales de dominio válidas.
+
+### 5 · Post-explotación: escalada y movimiento lateral
+
+Con credenciales en mano, subir privilegios y moverse por el dominio:
+- **Escalada por abuso de ACL**: un usuario normal (`marta`) con un permiso sobrante se añade a un grupo privilegiado.
+- **Movimiento lateral**: esas credenciales se reutilizan para autenticarse en otras máquinas (p. ej. WS01), donde el grupo `GG-ServerAdmins` da administración local.
+- **Compromiso del dominio con DCSync**: una cuenta con permisos de replicación (`svc_backup`) extrae los secretos del dominio, incluido el hash de `krbtgt`.
+
+### 6 · Persistencia
+
+Mantener el acceso aunque cambien las contraseñas. El hash de `krbtgt` obtenido por DCSync es la vía clásica: permite forjar un *golden ticket* válido durante mucho tiempo. En este laboratorio la persistencia se trata de forma **conceptual** —se entiende la amenaza y por qué rotar `krbtgt` dos veces es la mitigación—, sin dejar puertas traseras activas en las instantáneas.
+
+### 7 · Limpieza y documentación
+
+Deshacer los cambios y dejar constancia. Antes de restaurar la instantánea `limpio` se **exportan los eventos** de cada escenario (`wevtutil epl ...`), porque son la evidencia de detección y se perderían al restaurar. Después se documenta cada hallazgo con su ataque, su rastro y su corrección: eso es, precisamente, lo que recoge el apartado de escenarios de este README.
+
+---
+
 ## Escenarios
 
 ### 1 · Password spraying
