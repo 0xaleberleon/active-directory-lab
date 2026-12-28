@@ -20,6 +20,26 @@ El laboratorio se montó **a mano** (en lugar de usar un entorno prefabricado co
 
 ---
 
+## Estado actual
+
+El laboratorio está **en desarrollo**: la base (DC01 + Kali, dominio `lab.test`) funciona y los escenarios se van completando uno a uno. El diseño descrito más abajo —las tres máquinas, los cinco escenarios y la metodología— es el **plan completo** del laboratorio; esta tabla indica qué hay montado y probado hoy.
+
+| Elemento | Estado |
+|---|---|
+| DC01 (dominio, usuarios, auditoría, Sysmon) | ✅ Montado |
+| Kali (atacante en la red interna) | ✅ Montado |
+| WS01 (cliente Windows 11 unido al dominio) | ⏳ Pendiente de crear |
+| Enumeración con BloodHound | 🚧 Parcial (requiere acceso puntual a Internet para instalar la herramienta) |
+| Escenario 1 · Password spraying | ✅ Completo (ataque + detección + corrección) |
+| Escenario 2 · AS-REP roasting | 🚧 En curso |
+| Escenario 3 · Kerberoasting | ⏳ Pendiente |
+| Escenario 4 · Abuso de ACL | ⏳ Pendiente |
+| Escenario 5 · DCSync | ⏳ Pendiente |
+
+> Mientras WS01 no esté creada, el movimiento lateral del escenario 5 (reutilizar credenciales contra WS01) queda como parte del diseño, no como paso ya reproducido.
+
+---
+
 ## La red
 
 Red interna de VirtualBox llamada `labad`, en `10.10.10.0/24`, **sin salida al exterior**. Tres máquinas:
@@ -61,7 +81,7 @@ graph LR
 | Máquina | Rol | Sistema | IP | DNS | RAM |
 |---------|-----|---------|-----|-----|-----|
 | **DC01** | Controlador de dominio (AD DS + DNS) | Windows Server 2022 Standard (Desktop Experience) | `10.10.10.10` | — | 4 GB |
-| **WS01** | Cliente unido al dominio | Windows 11 Enterprise | `10.10.10.20` | `10.10.10.10` | 4 GB |
+| **WS01** *(pendiente de crear)* | Cliente unido al dominio | Windows 11 Enterprise | `10.10.10.20` | `10.10.10.10` | 4 GB |
 | **Kali** | Máquina atacante | Kali Linux | `10.10.10.30` | `10.10.10.10` | 4 GB |
 
 - **Dominio:** `lab.test` (NetBIOS `LAB`)
@@ -135,7 +155,9 @@ Deshacer los cambios y dejar constancia. Antes de restaurar la instantánea `lim
 
 ## Escenarios
 
-### 1 · Password spraying
+> Estado de cada escenario: ✅ completo · 🚧 en curso · ⏳ pendiente. Los pendientes describen el procedimiento previsto.
+
+### 1 · Password spraying ✅
 
 Varios usuarios comparten la misma contraseña débil; el atacante prueba una sola contraseña contra muchas cuentas para no bloquearlas.
 
@@ -154,7 +176,7 @@ Varios usuarios comparten la misma contraseña débil; el atacante prueba una so
     -LockoutThreshold 5 -LockoutDuration 00:15:00 -LockoutObservationWindow 00:15:00
   ```
 
-### 2 · AS-REP roasting
+### 2 · AS-REP roasting 🚧
 
 Una cuenta tiene desactivada la preautenticación de Kerberos, lo que permite pedir un AS-REP cifrado con el hash de su contraseña y crackearlo offline.
 
@@ -169,7 +191,7 @@ Una cuenta tiene desactivada la preautenticación de Kerberos, lo que permite pe
   Set-ADAccountControl luis -DoesNotRequirePreAuth $false
   ```
 
-### 3 · Kerberoasting
+### 3 · Kerberoasting ⏳
 
 Una cuenta de servicio con SPN y contraseña débil permite pedir su ticket de servicio (TGS), cifrado con la clave de la cuenta, y crackearlo offline.
 
@@ -188,7 +210,7 @@ Una cuenta de servicio con SPN y contraseña débil permite pedir su ticket de s
   Disable-ADAccount svc_sql
   ```
 
-### 4 · Abuso de permisos (ACL)
+### 4 · Abuso de permisos (ACL) ⏳
 
 Un usuario sin privilegios tiene, por un permiso mal puesto, la capacidad de modificar la pertenencia de un grupo privilegiado, y se añade a sí mismo.
 
@@ -203,7 +225,7 @@ Un usuario sin privilegios tiene, por un permiso mal puesto, la capacidad de mod
   Remove-ADGroupMember GG-ServerAdmins marta -Confirm:$false
   ```
 
-### 5 · DCSync
+### 5 · DCSync ⏳
 
 Una cuenta tiene concedidos los permisos de replicación del directorio (los que usan los propios DC entre sí). Con ellos, un atacante puede pedir al DC que le "replique" los secretos del dominio, incluido el hash de `krbtgt`.
 
