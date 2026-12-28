@@ -44,21 +44,7 @@ El laboratorio está **en desarrollo**: la base (DC01 + Kali, dominio `lab.test`
 
 Red interna de VirtualBox llamada `labad`, en `10.10.10.0/24`, **sin salida al exterior**. Tres máquinas:
 
-```
-                 Red interna  labad  (10.10.10.0/24)  —  SIN salida a Internet
-        ┌──────────────────────────────────────────────────────────────┐
-        │                                                                │
-   ┌────┴─────┐          ┌──────────────┐          ┌──────────────────┐ │
-   │   Kali   │          │     DC01     │          │       WS01       │ │
-   │ Atacante │◀────────▶│  AD + DNS    │◀────────▶│  Cliente unido   │ │
-   │          │          │ Server 2022  │          │   Windows 11     │ │
-   │10.10.10.30          │ 10.10.10.10  │          │   10.10.10.20    │ │
-   └──────────┘          └──────────────┘          └──────────────────┘ │
-        │                       ▲                           ▲           │
-        └───────────────────────┴───────────────────────────┘           │
-                      DNS de WS01 y Kali apunta a DC01 (10.10.10.10)      │
-        └────────────────────────────────────────────────────────────────┘
-```
+![Diagrama del laboratorio: Kali ataca a DC01 dentro de la red aislada labad, con el dominio lab.test, WS01 pendiente de montar y una tabla con los cinco escenarios](diagrama-lab-ad.png)
 
 Diagrama equivalente en Mermaid:
 
